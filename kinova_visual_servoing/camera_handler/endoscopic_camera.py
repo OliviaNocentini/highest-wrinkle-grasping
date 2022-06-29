@@ -1,12 +1,17 @@
 import threading
 import rospy
 from sensor_msgs.msg import Image
+import numpy as np
+import scipy.misc
+import cv2
+from cv_bridge import CvBridge
 
 class EndoscopicCamera:
 
 
 	def __init__(self):
 		self._image = None
+		self.br= CvBridge()
 		self._image_rgb1 = None
 		self._lock = threading.Lock()
 
@@ -16,12 +21,13 @@ class EndoscopicCamera:
 	def __rgb_callback(self, ros_data):
 		
 		#resize_done = False
+		
 		left = 218
 		top = 171
 		top_left = (top, left)
 		bottom_right = (min(640, top + 300), min(480, left + 300))
 
-		#bridge = CvBridge()
+		br = CvBridge()
 		self._image_rgb1 = np.frombuffer(ros_data.data, dtype=np.uint8).reshape(ros_data.height, ros_data.width, -1)
 		
 		self._image_rgb1 = self._image_rgb1[top_left[0]:bottom_right[0], top_left[1]:bottom_right[1]]
@@ -31,10 +37,14 @@ class EndoscopicCamera:
 		with self._lock:
 
 
-			self._image = self._image_rgb1.astype(np.float32)/255.0
-			self._image -= self._image.mean()
+			self._image = self._image_rgb1
+
+			print("in call back")
+			#self._image -= self._image.mean()
 			
-			self._image = self._image.transpose((2, 0, 1))
+			#self._image = self._image.transpose((2, 0, 1))
+
+			#print("self._image",self._image)
 
 
 	@property
@@ -46,19 +56,28 @@ class EndoscopicCamera:
 
 
 if __name__ == '__main__':
-	import cv2
+	
 
 	rospy.init_node('image_feature', anonymous=True)
 
 	camera=EndoscopicCamera()
 
-	rospy.sleep(0.1)
+
+
+	rospy.sleep(1)
 
 	while True:
 
 		image=camera.image
 
-		cv2.imshow("image",image)
+		print("image",image)
 
-		rospy.sleep(0.3)
+		
+
+		
+		cv2.imshow(" image",image)
+
+		#print("in main")
+
+		rospy.sleep(1)
 
