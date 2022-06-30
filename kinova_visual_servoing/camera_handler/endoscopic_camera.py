@@ -21,14 +21,14 @@ class EndoscopicCamera:
 	def __rgb_callback(self, ros_data):
 		
 		#resize_done = False
-		
+
 		left = 218
 		top = 171
 		top_left = (top, left)
 		bottom_right = (min(640, top + 300), min(480, left + 300))
 
 		br = CvBridge()
-		self._image_rgb1 = np.frombuffer(ros_data.data, dtype=np.uint8).reshape(ros_data.height, ros_data.width, -1)
+		self._image_rgb1 = np.frombuffer(ros_data.data, dtype=np.uint8).reshape(ros_data.height, ros_data.width, -1)  # -1 means read all things in the buffer
 		
 		self._image_rgb1 = self._image_rgb1[top_left[0]:bottom_right[0], top_left[1]:bottom_right[1]]
 		
@@ -37,12 +37,12 @@ class EndoscopicCamera:
 		with self._lock:
 
 
-			self._image = self._image_rgb1
+			self._image = self._image_rgb1.astype(np.float32)/255.0
 
 			print("in call back")
 			#self._image -= self._image.mean()
 			
-			#self._image = self._image.transpose((2, 0, 1))
+			#self._image = self._image.transpose((, 0, 1))
 
 			#print("self._image",self._image)
 
@@ -72,12 +72,15 @@ if __name__ == '__main__':
 
 		print("image",image)
 
-		
+		image= cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
 		
 		cv2.imshow(" image",image)
+		cv2.waitKey(110)
 
 		#print("in main")
 
 		rospy.sleep(1)
+
+
 
