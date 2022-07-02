@@ -2,7 +2,7 @@ import time
 import sys
 import os
 import threading
-from device_connection import DeviceConnection
+from kinova_visual_servoing.utils.device_connection import DeviceConnection
 from kortex_api.TCPTransport import TCPTransport
 from kortex_api.RouterClient import RouterClient
 from kortex_api.SessionManager import SessionManager
