@@ -1,0 +1,48 @@
+from kinova_visual_servoing.utils.endoscopic_camera import EndoscopicCamera
+from kinova_visual_servoing.utils.controller import Controller
+from kinova_visual_servoing.utils.network import Network
+from kinova_visual_servoing.utils.robot import Robot
+
+import argparse
+
+import rospy
+
+
+def parseConnectionArguments(parser=argparse.ArgumentParser()):
+    parser.add_argument("--ip", type=str, help="IP address of destination", default="192.168.1.10")
+    parser.add_argument("-u", "--username", type=str, help="username to login", default="admin")
+    parser.add_argument("-p", "--password", type=str, help="password to login", default="admin")
+    return parser.parse_args()
+
+
+def main():
+    rospy.init_node('image_feature', anonymous=True)
+    args = parseConnectionArguments()
+    camera = EndoscopicCamera()
+    net = Network(path="./kinova_visual_servoing/epoch_151_iou_0.46", device="cpu")
+    controller = Controller()
+    robot = Robot(args)
+    robot.move_to_home_position()
+
+    rospy.sleep(5)
+
+    while (True):
+
+        image = camera.image  # prendo immagine
+        ok = net.evaluate(image)
+        if (not ok):
+            print("Failure in the newtwork")
+            robot.send_twist_command(0, 0)
+        else:
+            points = net.center
+            print("points", points)
+            vx, vy = controller.compute_velocity(points[0], points[1])
+            print("vx", vx)
+            print("vy", vy)
+            robot.send_twist_command(vx, vy)
+
+        rospy.sleep(0.05)
+
+
+if __name__ == '__main__':
+    main()

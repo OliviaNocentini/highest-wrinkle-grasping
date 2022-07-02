@@ -7,12 +7,6 @@ from kortex_api.SessionManager import SessionManager
 from kortex_api.autogen.messages import Session_pb2
 
 
-# TODO SPOSTARE QUESTA FUNZIONE
-def parseConnectionArguments(parser = argparse.ArgumentParser()):
-    parser.add_argument("--ip", type=str, help="IP address of destination", default="192.168.1.10")
-    parser.add_argument("-u", "--username", type=str, help="username to login", default="admin")
-    parser.add_argument("-p", "--password", type=str, help="password to login", default="admin")
-    return parser.parse_args()
 
 class DeviceConnection:
     
