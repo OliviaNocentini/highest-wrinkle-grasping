@@ -39,7 +39,7 @@ class EndoscopicCamera:
 
 			self._image = self._image_rgb1.astype(np.float32)/255.0
 
-			print("in call back")
+
 			#self._image -= self._image.mean()
 			
 			#self._image = self._image.transpose((, 0, 1))
