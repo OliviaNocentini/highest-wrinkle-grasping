@@ -2,10 +2,19 @@ from kinova_visual_servoing.utils.endoscopic_camera import EndoscopicCamera
 from kinova_visual_servoing.utils.controller import Controller
 from kinova_visual_servoing.utils.network import Network
 from kinova_visual_servoing.utils.robot import Robot
+from kinova_visual_servoing.utils.grasp import GraspRectangle
+from kinova_visual_servoing.utils import evaluation
+
 
 import argparse
 
 import rospy
+
+import matplotlib.pyplot as plt
+
+import numpy as np
+
+import time
 
 
 def parseConnectionArguments(parser=argparse.ArgumentParser()):
@@ -19,30 +28,40 @@ def main():
     rospy.init_node('image_feature', anonymous=True)
     args = parseConnectionArguments()
     camera = EndoscopicCamera()
-    net = Network(path="./kinova_visual_servoing/epoch_151_iou_0.46", device="cpu")
+    net = Network(path="./kinova_visual_servoing/epoch_151_iou_0.46", device="cuda:0")
     controller = Controller()
-    robot = Robot(args)
-    robot.move_to_home_position()
+    grasp=GraspRectangle(net.center)
+    print(net.center)
+    #robot = Robot(args)
+    #robot.move_to_home_position()
 
     rospy.sleep(5)
 
     while (True):
 
         image = camera.image  # prendo immagine
+        #plt.imshow(image)
+        #plt.show()
         ok = net.evaluate(image)
         if (not ok):
             print("Failure in the newtwork")
-            robot.send_twist_command(0, 0)
+           # robot.send_twist_command(0, 0)
         else:
             points = net.center
             print("points", points)
-            vx, vy = controller.compute_velocity(points[0], points[1])
+            fig, ax = plt.subplots()
+            im = ax.imshow(image)
+            plt.scatter(points[1], points[0], s=10)
+            plt.show()
+            
+            vx, vy = controller.compute_velocity(points[1], points[0])  # y,x as the grasp file
             print("vx", vx)
             print("vy", vy)
-            robot.send_twist_command(vx, vy)
+        #    robot.send_twist_command(vx, vy)
 
         rospy.sleep(0.05)
 
 
 if __name__ == '__main__':
     main()
+    
