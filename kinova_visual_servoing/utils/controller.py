@@ -1,3 +1,5 @@
+import math
+
 class Controller:
 
     def __init__(self):
@@ -12,3 +14,9 @@ class Controller:
         vy = self.Kpy * (self.cy - v)
 
         return vx, vy
+
+
+    def compute_error(self, u, v):
+        ex=math.sqrt((self.cx-u)**2 + (self.cy-v)**2)
+
+        return ex
