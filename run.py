@@ -30,8 +30,7 @@ def main():
     camera = EndoscopicCamera()
     net = Network(path="./kinova_visual_servoing/epoch_151_iou_0.46", device="cuda:0")
     controller = Controller()
-    grasp=GraspRectangle(net.center)
-    print(net.center)
+    #grasp=GraspRectangle(net.center)
     #robot = Robot(args)
     #robot.move_to_home_position()
 
@@ -45,21 +44,25 @@ def main():
         ok = net.evaluate(image)
         if (not ok):
             print("Failure in the newtwork")
-           # robot.send_twist_command(0, 0)
+            # robot.send_twist_command(0, 0)
         else:
             points = net.center
             print("points", points)
             fig, ax = plt.subplots()
             im = ax.imshow(image)
-            plt.scatter(points[1], points[0], s=10)
+            plt.ax.scatter(points[1], points[0], s=10)
             plt.show()
             
-            vx, vy = controller.compute_velocity(points[1], points[0])  # y,x as the grasp file
-            print("vx", vx)
-            print("vy", vy)
-        #    robot.send_twist_command(vx, vy)
+            if robot.get_tool_pose()[2] < 0.05
+                robot.send_twist_command(0, 0)
+            else:
+                vx, vy = controller.compute_velocity(points[1], points[0])  # see points (x,y)
+                # vedere le velocità
+                print("vx", vx)
+                print("vy", vy)
+                #robot.send_twist_command(vx, vy)
 
-        rospy.sleep(0.05)
+            rospy.sleep(0.05)
 
 
 if __name__ == '__main__':

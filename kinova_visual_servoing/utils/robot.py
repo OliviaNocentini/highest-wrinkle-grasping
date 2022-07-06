@@ -2,13 +2,13 @@ import time
 import sys
 import os
 import threading
+import numpy as np
 from kinova_visual_servoing.utils.device_connection import DeviceConnection
 from kortex_api.TCPTransport import TCPTransport
 from kortex_api.RouterClient import RouterClient
 from kortex_api.SessionManager import SessionManager
-
 from kortex_api.autogen.client_stubs.BaseClientRpc import BaseClient
-
+from kortex_api.autogen.client_stubs.BaseCyclicClientRpc import BaseCyclicClient
 from kortex_api.autogen.messages import Session_pb2, Base_pb2
 
 
@@ -16,7 +16,8 @@ class Robot:
 
     def __init__(self, args):
         with DeviceConnection.createTcpConnection(args) as router:
-            self.base= BaseClient(router)
+            self.base = BaseClient(router)
+            self.base_cyclic = BaseCyclicClient(router)
 
         self.V_max = 0.05
         # Maximum allowed waiting time during actions (in seconds)
@@ -81,6 +82,49 @@ class Robot:
 
     def stop(self):
         self.base.stop()
+
+    def get_tool_pose(self):
+        feedback = self.base_cyclic.RefreshFeedback()
+        return np.array([feedback.base.tool_pose_x, feedback.base.tool_pose_y, feedback.base.tool_pose_z,
+                         feedback.base.tool_pose_theta_x, feedback.base.tool_pose_theta_y,
+                         feedback.base.tool_pose_theta_z])
+
+    def example_cartesian_action_movement(self):
+
+        print("Starting Cartesian action movement ...")
+        action = Base_pb2.Action()
+        action.name = "Example Cartesian action movement"
+        action.application_data = ""
+
+        feedback = self.base_cyclic.RefreshFeedback()
+
+        cartesian_pose = action.reach_pose.target_pose
+        cartesian_pose.x = feedback.base.tool_pose_x  # (meters)
+        cartesian_pose.y = feedback.base.tool_pose_y  # (meters)
+        cartesian_pose.z = feedback.base.tool_pose_z  # (meters)
+        cartesian_pose.theta_x = feedback.base.tool_pose_theta_x  # (degrees)
+        cartesian_pose.theta_y = feedback.base.tool_pose_theta_y  # (degrees)
+        cartesian_pose.theta_z = feedback.base.tool_pose_theta_z  # (degrees)
+
+        ''''''
+        e = threading.Event()
+        notification_handle = self.base.OnNotificationActionTopic(
+            self.check_for_end_or_abort(e),
+            Base_pb2.NotificationOptions()
+        )
+
+        print("Executing action")
+        self.base.ExecuteAction(action)
+
+        print("Waiting for movement to finish ...")
+        finished = e.wait(self.TIMEOUT_DURATION)
+        self.base.Unsubscribe(notification_handle)
+
+        if finished:
+            print("Cartesian movement completed")
+        else:
+            print("Timeout on action notification wait")
+        return finished
 
     def send_twist_command(self, vx, vy):
 
