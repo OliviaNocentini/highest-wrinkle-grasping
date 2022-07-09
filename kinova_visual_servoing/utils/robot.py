@@ -10,18 +10,24 @@ from kortex_api.SessionManager import SessionManager
 from kortex_api.autogen.client_stubs.BaseClientRpc import BaseClient
 from kortex_api.autogen.client_stubs.BaseCyclicClientRpc import BaseCyclicClient
 from kortex_api.autogen.messages import Session_pb2, Base_pb2
-
+import utilities
 
 class Robot:
 
     def __init__(self, args):
-        with DeviceConnection.createTcpConnection(args) as router:
+
+
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+       
+        with utilities.DeviceConnection.createTcpConnection(args) as router:
             self.base = BaseClient(router)
             self.base_cyclic = BaseCyclicClient(router)
+            print("pippo")
 
-        self.V_max = 0.05
+        self.V_max = 0.15
         # Maximum allowed waiting time during actions (in seconds)
         self.TIMEOUT_DURATION = 20
+
 
     # init non ritorna mai nulla
 
@@ -37,22 +43,26 @@ class Robot:
             print("EVENT : " + \
                   Base_pb2.ActionEvent.Name(notification.action_event))
             if notification.action_event == Base_pb2.ACTION_END \
-                    or notification.action_event == Base_pb2.ACTION_ABORT:
+            or notification.action_event == Base_pb2.ACTION_ABORT:
                 e.set()
 
         return check
 
-    def move_to_home_position(self):
+    def move_to_home_position(self,base):
         # Make sure the arm is in Single Level Servoing mode
         base_servo_mode = Base_pb2.ServoingModeInformation()
+        print("base_servo_mode",base_servo_mode)
         base_servo_mode.servoing_mode = Base_pb2.SINGLE_LEVEL_SERVOING
-        self.base.SetServoingMode(base_servo_mode)
+        print("base_servo_mode.servoing_mode",base_servo_mode.servoing_mode)
+        base.SetServoingMode(base_servo_mode)
+        print("robot")
+
 
         # Move arm to ready position
         print("Moving the arm to a safe position")
         action_type = Base_pb2.RequestedActionType()
         action_type.action_type = Base_pb2.REACH_JOINT_ANGLES
-        action_list = self.base.ReadAllActions(action_type)
+        action_list = base.ReadAllActions(action_type)
         action_handle = None
         for action in action_list.action_list:
             if action.name == "Home":
@@ -63,16 +73,16 @@ class Robot:
             sys.exit(0)
 
         e = threading.Event()
-        notification_handle = self.base.OnNotificationActionTopic(
+        notification_handle = base.OnNotificationActionTopic(
             self.check_for_end_or_abort(e),
             Base_pb2.NotificationOptions()
         )
 
-        self.base.ExecuteActionFromReference(action_handle)
+        base.ExecuteActionFromReference(action_handle)
 
         # Leave time to action to complete
         finished = e.wait(self.TIMEOUT_DURATION)
-        self.base.Unsubscribe(notification_handle)
+        base.Unsubscribe(notification_handle)
 
         if finished:
             print("Safe position reached")
@@ -83,68 +93,81 @@ class Robot:
     def stop(self):
         self.base.stop()
 
-    def get_tool_pose(self):
-        feedback = self.base_cyclic.RefreshFeedback()
+
+    def get_tool_pose(self,base_cyclic):
+        feedback = base_cyclic.RefreshFeedback()
+
         return np.array([feedback.base.tool_pose_x, feedback.base.tool_pose_y, feedback.base.tool_pose_z,
                          feedback.base.tool_pose_theta_x, feedback.base.tool_pose_theta_y,
                          feedback.base.tool_pose_theta_z])
 
-    def example_cartesian_action_movement(self):
 
-        print("Starting Cartesian action movement ...")
-        action = Base_pb2.Action()
-        action.name = "Example Cartesian action movement"
-        action.application_data = ""
+    def example_cartesian_action_movement(self,args):
 
-        feedback = self.base_cyclic.RefreshFeedback()
+        with utilities.DeviceConnection.createTcpConnection(args) as router:
+            self.base = BaseClient(router)
+            self.base_cyclic = BaseCyclicClient(router)
 
-        cartesian_pose = action.reach_pose.target_pose
-        cartesian_pose.x = feedback.base.tool_pose_x  # (meters)
-        cartesian_pose.y = feedback.base.tool_pose_y  # (meters)
-        cartesian_pose.z = feedback.base.tool_pose_z  # (meters)
-        cartesian_pose.theta_x = feedback.base.tool_pose_theta_x  # (degrees)
-        cartesian_pose.theta_y = feedback.base.tool_pose_theta_y  # (degrees)
-        cartesian_pose.theta_z = feedback.base.tool_pose_theta_z  # (degrees)
+            print("Starting Cartesian action movement ...")
+            action = Base_pb2.Action()
+            action.name = "Example Cartesian action movement"
+            action.application_data = ""
 
-        ''''''
-        e = threading.Event()
-        notification_handle = self.base.OnNotificationActionTopic(
-            self.check_for_end_or_abort(e),
-            Base_pb2.NotificationOptions()
-        )
+            feedback = self.base_cyclic.RefreshFeedback()
 
-        print("Executing action")
-        self.base.ExecuteAction(action)
+            cartesian_pose = action.reach_pose.target_pose
+            cartesian_pose.x = feedback.base.tool_pose_x + 0.04  # (meters)
+            cartesian_pose.y = feedback.base.tool_pose_y # (meters)
+            cartesian_pose.z = feedback.base.tool_pose_z -0.003 # (meters)
+            cartesian_pose.theta_x = feedback.base.tool_pose_theta_x  # (degrees)
+            cartesian_pose.theta_y = feedback.base.tool_pose_theta_y  # (degrees)
+            cartesian_pose.theta_z = feedback.base.tool_pose_theta_z  # (degrees)
 
-        print("Waiting for movement to finish ...")
-        finished = e.wait(self.TIMEOUT_DURATION)
-        self.base.Unsubscribe(notification_handle)
+            ''''''
+            e = threading.Event()
+            notification_handle = self.base.OnNotificationActionTopic(
+                self.check_for_end_or_abort(e),
+                Base_pb2.NotificationOptions()
+            )
 
-        if finished:
-            print("Cartesian movement completed")
-        else:
-            print("Timeout on action notification wait")
-        return finished
+            print("Executing action")
+            self.base.ExecuteAction(action)
 
-    def send_twist_command(self, vx, vy):
+            print("Waiting for movement to finish ...")
+            finished = e.wait(self.TIMEOUT_DURATION)
+            self.base.Unsubscribe(notification_handle)
 
-        if vx ** 2 + vy ** 2 > self.V_max ** 2:
-            print("too high velocity")
-            self.stop()
-            return False
-        command = Base_pb2.TwistCommand()
+            if finished:
+                print("Cartesian movement completed")
+            else:
+                print("Timeout on action notification wait")
+            return finished
 
-        command.reference_frame = Base_pb2.CARTESIAN_REFERENCE_FRAME_TOOL
-        command.duration = 0
+    def send_twist_command(self, vx, vy,args):
 
-        twist = command.twist
-        twist.linear_x = vx
-        twist.linear_y = vy
-        twist.linear_z = 0
-        twist.angular_x = 0
-        twist.angular_y = 0
-        twist.angular_z = 0
+        with utilities.DeviceConnection.createTcpConnection(args) as router:
+            self.base = BaseClient(router)
+            self.base_cyclic = BaseCyclicClient(router)
 
-        self.base.SendTwistCommand(command)
+            if vx ** 2 + vy ** 2 > self.V_max ** 2:
+                print("too high velocity")
+                self.stop()
+                return False
+            command = Base_pb2.TwistCommand()
 
-        return True
+
+            command.reference_frame = Base_pb2.CARTESIAN_REFERENCE_FRAME_TOOL
+            command.duration = 0
+
+            twist = command.twist
+            twist.linear_x = vx
+            twist.linear_y = vy
+            twist.linear_z = 0
+            twist.angular_x = 0
+            twist.angular_y = 0
+            twist.angular_z = 0
+
+
+            self.base.SendTwistCommand(command)
+
+            return True

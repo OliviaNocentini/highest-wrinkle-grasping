@@ -434,10 +434,10 @@ def detect_grasps(q_img, ang_img, width_img=None, no_grasps=1):
         grasp_angle = ang_img[grasp_point]
         print("grasp_point", grasp_point)
         # print("grasp_angle", grasp_angle)
-        if (grasp_point[0] < 150):
-            print("up")
-        if (grasp_point[0] > 150):
-            print("down")
+        #if (grasp_point[0] < 150):
+            #print("up")
+        #if (grasp_point[0] > 150):
+            #print("down")
         g = Grasp(grasp_point, grasp_angle)
 
         if width_img is not None:
