@@ -75,11 +75,11 @@ def main():
             else:
                 points = net.center
                 print("points", points)
-                # fig, ax = plt.subplots()
-                # im = ax.imshow(image)
+                fig, ax = plt.subplots()
+                im = ax.imshow(image)
 
                 # plt.scatter(points[1], points[0], s=10, color='r')
-                # plt.show()
+                plt.show()
 
                 log["center_measured_x"].append(points[0])
                 log["center_measured_y"].append(points[1])
@@ -91,15 +91,20 @@ def main():
 
                 else:
                     vx, vy = controller.compute_velocity(points[1], points[0])  # see points (x,y)
-
+                     # vx + means up, - means down
+                     # vy + means right , - means left
+                     print("vx",vx)
+                     print("vy",vy)
                     robot.send_twist_command(vx, vy)
 
                 # IF ERROR MINOR TOT CHANGE STATE IN APPROACHING
-                if (controller.compute_error(points[1], points[0])):
+                if (controller.compute_error(points[1], points[0]) < 0.03):
+                    print(controller.compute_error(points[1], points[0]))
                     state = StateMachine.APPROACHING
 
         elif state == StateMachine.APPROACHING:
-            robot.position_command([0, 0, 0.03])
+            print(controller.compute_error(points[1], points[0]))
+            robot.position_command([0, 0, -0.03])
             break
 
         rospy.sleep(0.05)
