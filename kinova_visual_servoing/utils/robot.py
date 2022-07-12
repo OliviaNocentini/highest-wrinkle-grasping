@@ -10,7 +10,7 @@ from kortex_api.SessionManager import SessionManager
 from kortex_api.autogen.client_stubs.BaseClientRpc import BaseClient
 from kortex_api.autogen.client_stubs.BaseCyclicClientRpc import BaseCyclicClient
 from kortex_api.autogen.messages import Session_pb2, Base_pb2
-import utilities
+# import utilities
 from scipy.spatial.transform import Rotation as R
 
 
@@ -20,7 +20,7 @@ class Robot:
 
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-        self.device_connection = utilities.DeviceConnection.createTcpConnection(args)
+        self.device_connection = DeviceConnection.createTcpConnection(args)
         self.router = self.device_connection.create_router()
         self.base = BaseClient(self.router)
         self.base_cyclic = BaseCyclicClient(self.router)
