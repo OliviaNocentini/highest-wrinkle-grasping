@@ -12,7 +12,6 @@ class Controller:
         vx = self.Kpx * (self.cx - u)
 
         vy = self.Kpy * (self.cy - v)
-
         return vx, vy
 
 
