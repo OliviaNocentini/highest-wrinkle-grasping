@@ -9,12 +9,12 @@ from kortex_api.autogen.messages import Session_pb2
 
 
 class DeviceConnection:
-    
+
     TCP_PORT = 10000
     UDP_PORT = 10001
 
     @staticmethod
-    def createTcpConnection(args): 
+    def createTcpConnection(args):
         """
         returns RouterClient required to create services and send requests to device or sub-devices,
         """
@@ -22,8 +22,8 @@ class DeviceConnection:
         return DeviceConnection(args.ip, port=DeviceConnection.TCP_PORT, credentials=(args.username, args.password))
 
     @staticmethod
-    def createUdpConnection(args): 
-        """        
+    def createUdpConnection(args):
+        """
         returns RouterClient that allows to create services and send requests to a device or its sub-devices @ 1khz.
         """
 
@@ -41,9 +41,7 @@ class DeviceConnection:
         self.transport = TCPTransport() if port == DeviceConnection.TCP_PORT else UDPTransport()
         self.router = RouterClient(self.transport, RouterClient.basicErrorCallback)
 
-    # Called when entering 'with' statement
-    def __enter__(self):
-        
+    def create_router(self):
         self.transport.connect(self.ipAddress, self.port)
 
         if (self.credentials[0] != ""):
@@ -59,14 +57,23 @@ class DeviceConnection:
 
         return self.router
 
-    # Called when exiting 'with' statement
-    def __exit__(self, exc_type, exc_value, traceback):
-    
+    # Called when entering 'with' statement
+    def __enter__(self):
+        return self.create_router()
+
+    def disconnect(self):
         if self.sessionManager != None:
 
             router_options = RouterClientSendOptions()
-            router_options.timeout_ms = 1000 
-            
+            router_options.timeout_ms = 1000
+
             self.sessionManager.CloseSession(router_options)
 
         self.transport.disconnect()
+
+    # Called when exiting 'with' statement
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.disconnect()
+
+    def __del__(self):
+        self.disconnect()

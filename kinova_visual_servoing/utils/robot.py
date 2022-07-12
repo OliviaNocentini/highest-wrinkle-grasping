@@ -20,10 +20,10 @@ class Robot:
 
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-        with utilities.DeviceConnection.createTcpConnection(args) as router:
-            self.router = router
-            self.base = BaseClient(self.router)
-            self.base_cyclic = BaseCyclicClient(self.router)
+        self.device_connection = utilities.DeviceConnection.createTcpConnection(args)
+        self.router = self.device_connection.create_router()
+        self.base = BaseClient(self.router)
+        self.base_cyclic = BaseCyclicClient(self.router)
 
         self.V_max = 0.15
         # Maximum allowed waiting time during actions (in seconds)
