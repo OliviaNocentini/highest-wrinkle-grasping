@@ -25,7 +25,7 @@ class Robot:
         self.base = BaseClient(self.router)
         self.base_cyclic = BaseCyclicClient(self.router)
 
-        self.V_max = 0.15
+        self.V_max = 0.09
         # Maximum allowed waiting time during actions (in seconds)
         self.TIMEOUT_DURATION = 20
 
@@ -107,9 +107,9 @@ class Robot:
         feedback = self.base_cyclic.RefreshFeedback()
 
         cartesian_pose = action.reach_pose.target_pose
-        cartesian_pose.x = feedback.base.tool_pose_x + 0.04  # (meters)
+        cartesian_pose.x = feedback.base.tool_pose_x + 0.02  # (meters)
         cartesian_pose.y = feedback.base.tool_pose_y  # (meters)
-        cartesian_pose.z = feedback.base.tool_pose_z - 0.003  # (meters)
+        cartesian_pose.z = feedback.base.tool_pose_z -0.002 # (meters)
         cartesian_pose.theta_x = feedback.base.tool_pose_theta_x  # (degrees)
         cartesian_pose.theta_y = feedback.base.tool_pose_theta_y  # (degrees)
         cartesian_pose.theta_z = feedback.base.tool_pose_theta_z  # (degrees)
