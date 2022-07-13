@@ -127,9 +127,15 @@ def main():
         count += 1
 
     import pickle
+    from datetime import datetime
 
+    # datetime object containing current date and time
+    now = datetime.now()
+    # dd/mm/YY H:M:S  # yy_MM_dd_H_M_S
+    dt_string = now.strftime("%Y_%m_%d_%H_%M_%S")
+    filename='dataset_'+ dt_string + '.pickle'
     # Store data (serialize)
-    with open('/home/onocentini/Desktop/prova13.6.pickle', 'wb') as handle:
+    with open('/home/onocentini/Desktop/' +filename, 'wb') as handle:
         pickle.dump(log, handle, protocol=pickle.HIGHEST_PROTOCOL)
 
 
