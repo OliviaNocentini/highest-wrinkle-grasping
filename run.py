@@ -42,7 +42,7 @@ def main():
 
     args = utilities.parseConnectionArguments()
     camera = EndoscopicCamera()
-    net = Network(path="./kinova_visual_servoing/epoch_151_iou_0.46", device="cuda:0")
+    net = Network(path="./kinova_visual_servoing/epoch_193_iou_0.18", device="cuda:0")
     controller = Controller()
     # grasp=GraspRectangle(net.center)
 
@@ -60,8 +60,10 @@ def main():
     log["center_desired_y"] = []
 
     state = StateMachine.CENTERING
+    count=0
+    conta=0
 
-    while (True):
+    for count in range(50):
 
         if state == StateMachine.CENTERING:
 
@@ -75,14 +77,14 @@ def main():
             else:
                 points = net.center
                 print("points", points)
-                fig, ax = plt.subplots()
-                im = ax.imshow(image)
+                #fig, ax = plt.subplots()
+                #im = ax.imshow(image)
 
-                # plt.scatter(points[1], points[0], s=10, color='r')
-                plt.show()
+                #plt.scatter(points[1], points[0], s=10, color='r')
+                #plt.show()
 
-                log["center_measured_x"].append(points[0])
-                log["center_measured_y"].append(points[1])
+                log["center_measured_x"].append(points[1])
+                log["center_measured_y"].append(points[0])
                 log["center_desired_x"].append(150)
                 log["center_desired_y"].append(150)
 
@@ -93,26 +95,41 @@ def main():
                     vx, vy = controller.compute_velocity(points[1], points[0])  # see points (x,y)
                      # vx + means up, - means down
                      # vy + means right , - means left
-                     print("vx",vx)
-                     print("vy",vy)
+                    vx=-vx
+                    vy=vy
+                    print("vx",vx)
+                    print("vy",vy)
                     robot.send_twist_command(vx, vy)
+                    print("error",controller.compute_error(points[1], points[0]))
+                    print("state",state)
 
                 # IF ERROR MINOR TOT CHANGE STATE IN APPROACHING
-                if (controller.compute_error(points[1], points[0]) < 0.03):
-                    print(controller.compute_error(points[1], points[0]))
+                if (controller.compute_error(points[1], points[0]) < 70):
+                    print("i'mcontroller",controller.compute_error(points[1], points[0]))
                     state = StateMachine.APPROACHING
 
+        
         elif state == StateMachine.APPROACHING:
-            print(controller.compute_error(points[1], points[0]))
-            robot.position_command([0, 0, -0.03])
-            break
+            print("i'm in the approach",controller.compute_error(points[1], points[0]))
+           # robot.position_command([0.047,0, -0.076])
+           # robot.position_command([0.015,0, -0.01])
+            robot.position_command([0.03,0, -0.07])
+            conta += 1
+            print("conta",conta)
+            if conta ==7:
+                break
+            else: state = StateMachine.CENTERING
+            
 
+    
+        
         rospy.sleep(0.05)
+        count += 1
 
     import pickle
 
     # Store data (serialize)
-    with open('/home/onocentini/Desktop/prova7.pickle', 'wb') as handle:
+    with open('/home/onocentini/Desktop/prova13.6.pickle', 'wb') as handle:
         pickle.dump(log, handle, protocol=pickle.HIGHEST_PROTOCOL)
 
 
