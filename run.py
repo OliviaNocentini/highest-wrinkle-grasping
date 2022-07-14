@@ -58,6 +58,8 @@ def main():
     log["center_measured_y"] = []
     log["center_desired_x"] = []
     log["center_desired_y"] = []
+    log["image"] = []
+    log["grasping_rectangles"] = []
 
     state = StateMachine.CENTERING
     count=0
@@ -87,6 +89,8 @@ def main():
                 log["center_measured_y"].append(points[0])
                 log["center_desired_x"].append(150)
                 log["center_desired_y"].append(150)
+                log["image"].append(image)
+                log["grasping_rectangles"].append(net.grasp)
 
                 if robot.get_tool_pose()[2] < 0.05:
                     robot.send_twist_command(0, 0)

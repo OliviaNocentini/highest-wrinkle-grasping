@@ -10,6 +10,7 @@ class Network:
         self.device = torch.device(device)
         self.center = (-1, -1)
 
+
     def evaluate(self, image):
         with torch.no_grad():
             net_input = np.moveaxis(image, -1, 0)
@@ -20,8 +21,8 @@ class Network:
             q_img, ang_img, _ = post_process_output(pred_pos,pred_cos,pred_sin,pred_width)
             #print(self.net(net_input_torch))
             #input()
-            grasps = grasp.detect_grasps(q_img, ang_img, width_img=None, no_grasps=1)
-            if len(grasps) == 0:
+            self.grasps = grasp.detect_grasps(q_img, ang_img, width_img=None, no_grasps=1)
+            if len(self.grasps) == 0:
                 return False
-            self.center = grasps[0].center
+            self.center = self.grasps[0].center
             return True
