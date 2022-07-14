@@ -65,7 +65,7 @@ def main():
     count=0
     conta=0
 
-    for count in range(50):
+    for count in range(110):
 
         if state == StateMachine.CENTERING:
 
@@ -79,10 +79,10 @@ def main():
             else:
                 points = net.center
                 print("points", points)
-                #fig, ax = plt.subplots()
-                #im = ax.imshow(image)
+                fig, ax = plt.subplots()
+                im = ax.imshow(image)
 
-                #plt.scatter(points[1], points[0], s=10, color='r')
+                plt.scatter(points[1], points[0], s=10, color='r')
                 #plt.show()
 
                 log["center_measured_x"].append(points[1])
@@ -90,7 +90,7 @@ def main():
                 log["center_desired_x"].append(150)
                 log["center_desired_y"].append(150)
                 log["image"].append(image)
-                log["grasping_rectangles"].append(net.grasp)
+                #log["grasping_rectangles"].append(net.grasp)
 
                 if robot.get_tool_pose()[2] < 0.05:
                     robot.send_twist_command(0, 0)
@@ -120,7 +120,7 @@ def main():
             robot.position_command([0.03,0, -0.07])
             conta += 1
             print("conta",conta)
-            if conta ==7:
+            if conta ==3:
                 break
             else: state = StateMachine.CENTERING
             
