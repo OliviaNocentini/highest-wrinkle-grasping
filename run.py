@@ -42,7 +42,7 @@ def main():
 
     args = utilities.parseConnectionArguments()
     camera = EndoscopicCamera()
-    net = Network(path="./kinova_visual_servoing/epoch_193_iou_0.18", device="cuda:0")
+    net = Network(path="./kinova_visual_servoing/epoch_192_iou_0.35", device="cuda:0")
     controller = Controller()
     # grasp=GraspRectangle(net.center)
 
@@ -60,12 +60,16 @@ def main():
     log["center_desired_y"] = []
     log["image"] = []
     log["grasping_rectangles"] = []
+    log["vel_x"] = []
+    log["vel_y"] = []
+    
 
     state = StateMachine.CENTERING
     count=0
     conta=0
+   
 
-    for count in range(110):
+    for count in range(50):
 
         if state == StateMachine.CENTERING:
 
@@ -74,7 +78,11 @@ def main():
             ok = net.evaluate(image)
             if (not ok):
                 print("Failure in the newtwork")
-                robot.send_twist_command(0, 0)
+                conta += 1
+                if conta==20:
+                    break
+                else: robot.position_command([0.01,0, -0.01])
+                #else: robot.position_command([0.007,0, -0.007])
 
             else:
                 points = net.center
@@ -90,7 +98,8 @@ def main():
                 log["center_desired_x"].append(150)
                 log["center_desired_y"].append(150)
                 log["image"].append(image)
-                #log["grasping_rectangles"].append(net.grasp)
+                log["grasping_rectangles"].append(net.grasps)
+                
 
                 if robot.get_tool_pose()[2] < 0.05:
                     robot.send_twist_command(0, 0)
@@ -103,12 +112,14 @@ def main():
                     vy=vy
                     print("vx",vx)
                     print("vy",vy)
+                    log["vel_x"].append(vx)
+                    log["vel_y"].append(vy)
                     robot.send_twist_command(vx, vy)
                     print("error",controller.compute_error(points[1], points[0]))
                     print("state",state)
 
                 # IF ERROR MINOR TOT CHANGE STATE IN APPROACHING
-                if (controller.compute_error(points[1], points[0]) < 70):
+                if (controller.compute_error(points[1], points[0]) < 10):
                     print("i'mcontroller",controller.compute_error(points[1], points[0]))
                     state = StateMachine.APPROACHING
 
@@ -120,7 +131,7 @@ def main():
             robot.position_command([0.03,0, -0.07])
             conta += 1
             print("conta",conta)
-            if conta ==3:
+            if conta ==20:
                 break
             else: state = StateMachine.CENTERING
             
