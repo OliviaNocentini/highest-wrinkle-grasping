@@ -1,21 +1,21 @@
+"""Plot the measured and desired grasp-point position from a log saved by run.py.
+
+Usage: python plot_data.py dataset_2022_07_15_10_30_00.pickle
+"""
+
+import pickle
+import sys
+
 import matplotlib.pyplot as plt
-import pickle as pl
-import numpy as np
 
+with open(sys.argv[1], "rb") as file:
+    data = pickle.load(file)
 
-
-with open("/home/oli/robot-code-ggcnn/spain_clothes_manipulation/prova7.pickle", 'rb') as fl:
-    data = pl.load(fl)
-    print("data",data)
-    fig, ax = plt.subplots(2)
-    ax[0].plot(data["center_measured_x"], label="misurati")
-    ax[0].plot(data["center_desired_x"], label="desiderati")
-    ax[0].set_title('x')
-    ax[1].plot(data["center_measured_y"], label="misurati")
-    ax[1].plot(data["center_desired_y"], label="desiderati")
-    ax[1].set_title('y')
-#fig1["center_measured_x"][0].show()
-    plt.show()
-
-print("fatto")
-
+fig, axes = plt.subplots(2, sharex=True)
+for axis, name in zip(axes, ["x", "y"]):
+    axis.plot(data[f"center_measured_{name}"], label="measured")
+    axis.plot(data[f"center_desired_{name}"], label="desired")
+    axis.set_ylabel(f"{name} (pixels)")
+    axis.legend()
+axes[1].set_xlabel("step")
+plt.show()
