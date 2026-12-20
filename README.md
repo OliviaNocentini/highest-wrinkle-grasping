@@ -106,11 +106,6 @@ python3 plot_data.py dataset_<date>.pickle                     # plot the logged
 
 `run.py` uses the robot's factory login by default. Change it with `--username` and `--password`. Use `--device cpu` on a computer without a GPU.
 
-> [!NOTE]
-> The code was cleaned up in 2026 for publication: English names and comments, license notices, the missing state-machine module, and two small bug fixes. It has not been tested on the robot again since then.
->
-> The repository contains one trained model, `epoch_151_iou_0.46`. It may not be the exact checkpoint used for the trials in the paper.
-
 <details>
 <summary><b>Repository structure</b></summary>
 
