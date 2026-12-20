@@ -1,165 +1,110 @@
-from kinova_visual_servoing.utils.endoscopic_camera import EndoscopicCamera
-from kinova_visual_servoing.utils.controller import Controller
-from kinova_visual_servoing.utils.network import Network
-from kinova_visual_servoing.utils.robot import Robot
-from kinova_visual_servoing.utils.grasp import GraspRectangle
-from kinova_visual_servoing.utils import evaluation
-from kinova_visual_servoing.utils.state_machine import StateMachine
+"""Grasp a piece of cloth with a Kinova arm guided by an endoscopic camera on the gripper.
 
-from kortex_api.TCPTransport import TCPTransport
-from kortex_api.RouterClient import RouterClient
-from kortex_api.SessionManager import SessionManager
-
-from kortex_api.autogen.client_stubs.BaseClientRpc import BaseClient
-from kortex_api.autogen.client_stubs.BaseCyclicClientRpc import BaseCyclicClient
-from kortex_api.autogen.messages import Session_pb2, Base_pb2
+In every camera image a GG-CNN2 network finds the best grasp point. A proportional
+visual-servoing controller moves the arm sideways until that point is in the middle
+of the image (CENTERING), then the arm moves towards the cloth (APPROACHING), and the
+loop starts again. All measurements are saved to a pickle file; plot them with plot_data.py.
+"""
 
 import argparse
+import pickle
+from datetime import datetime
+from pathlib import Path
 
 import rospy
 
-import matplotlib.pyplot as plt
+from kinova_visual_servoing.utils.controller import Controller
+from kinova_visual_servoing.utils.endoscopic_camera import EndoscopicCamera
+from kinova_visual_servoing.utils.network import Network
+from kinova_visual_servoing.utils.robot import Robot
+from kinova_visual_servoing.utils.state_machine import StateMachine
 
-import numpy as np
-
-import time
-import sys
-import os
-import utilities
-import threading
-import keyboard
+MAX_STEPS = 50
+MAX_ATTEMPTS = 20  # images without a grasp plus approach moves
+CENTERED_PIXELS = 10  # the grasp point is centred when it is closer than this to the middle
+MIN_TOOL_HEIGHT = 0.05  # metres: stop moving sideways when the tool is this close to the table
+SEARCH_MOVE = [0.01, 0, -0.01]  # metres, tool frame: small move when no grasp is found
+APPROACH_MOVE = [0.03, 0, -0.07]  # metres, tool frame: move towards the cloth
 
 
-def parseConnectionArguments(parser=argparse.ArgumentParser()):
-    parser.add_argument("--ip", type=str, help="IP address of destination", default="192.168.1.10")
-    parser.add_argument("-u", "--username", type=str, help="username to login", default="admin")
-    parser.add_argument("-p", "--password", type=str, help="password to login", default="admin")
+def parse_arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    # Factory defaults of the Kinova arm, as in Kinova's examples.
+    parser.add_argument("--ip", default="192.168.1.10", help="IP address of the robot")
+    parser.add_argument("-u", "--username", default="admin", help="robot username")
+    parser.add_argument("-p", "--password", default="admin", help="robot password")
+    parser.add_argument("--weights", default="kinova_visual_servoing/epoch_151_iou_0.46", help="trained GG-CNN2 model")
+    parser.add_argument("--device", default="cuda:0", help="torch device, for example cuda:0 or cpu")
+    parser.add_argument("--output", default=".", help="folder for the log file")
     return parser.parse_args()
 
 
+def save_log(log, folder):
+    path = Path(folder) / f"dataset_{datetime.now():%Y_%m_%d_%H_%M_%S}.pickle"
+    with open(path, "wb") as file:
+        pickle.dump(log, file, protocol=pickle.HIGHEST_PROTOCOL)
+    print(f"Saved {path}")
+
+
 def main():
-    rospy.init_node('image_feature', anonymous=True)
+    args = parse_arguments()
+    rospy.init_node("cloth_grasping", anonymous=True)
 
-    args = utilities.parseConnectionArguments()
     camera = EndoscopicCamera()
-    net = Network(path="./kinova_visual_servoing/epoch_192_iou_0.35", device="cuda:0")
+    net = Network(path=args.weights, device=args.device)
     controller = Controller()
-    # grasp=GraspRectangle(net.center)
-
     robot = Robot(args)
+    rospy.sleep(5)  # wait for the first camera images
 
-    rospy.sleep(5)
-
-    # define the dictionary
-    log = dict([])
-
-    # define the keys
-    log["center_measured_x"] = []
-    log["center_measured_y"] = []
-    log["center_desired_x"] = []
-    log["center_desired_y"] = []
-    log["image"] = []
-    log["grasping_rectangles"] = []
-    log["vel_x"] = []
-    log["vel_y"] = []
-    
+    keys = ["center_measured_x", "center_measured_y", "center_desired_x", "center_desired_y",
+            "image", "grasping_rectangles", "vel_x", "vel_y"]
+    log = {key: [] for key in keys}
 
     state = StateMachine.CENTERING
-    count=0
-    conta=0
-   
-
-    for count in range(50):
-
+    attempts = 0
+    for _ in range(MAX_STEPS):
         if state == StateMachine.CENTERING:
-
-            image = camera.image  # prendo immagine
-
-            ok = net.evaluate(image)
-            if (not ok):
-                print("Failure in the newtwork")
-                conta += 1
-                if conta==20:
+            image = camera.image
+            if not net.evaluate(image):
+                print("No grasp found in the image")
+                attempts += 1
+                if attempts == MAX_ATTEMPTS:
                     break
-                else: robot.position_command([0.01,0, -0.01])
-                #else: robot.position_command([0.007,0, -0.007])
-
+                robot.position_command(SEARCH_MOVE)
             else:
-                points = net.center
-                print("points", points)
-                fig, ax = plt.subplots()
-                im = ax.imshow(image)
-
-                plt.scatter(points[1], points[0], s=10, color='r')
-                #plt.show()
-
-                log["center_measured_x"].append(points[1])
-                log["center_measured_y"].append(points[0])
-                log["center_desired_x"].append(150)
-                log["center_desired_y"].append(150)
+                y, x = net.center
+                log["center_measured_x"].append(x)
+                log["center_measured_y"].append(y)
+                log["center_desired_x"].append(controller.cx)
+                log["center_desired_y"].append(controller.cy)
                 log["image"].append(image)
                 log["grasping_rectangles"].append(net.grasps)
-                
 
-                if robot.get_tool_pose()[2] < 0.05:
+                if robot.get_tool_pose()[2] < MIN_TOOL_HEIGHT:
                     robot.send_twist_command(0, 0)
-
                 else:
-                    vx, vy = controller.compute_velocity(points[1], points[0])  # see points (x,y)
-                     # vx + means up, - means down
-                     # vy + means right , - means left
-                    vx=-vx
-                    vy=vy
-                    print("vx",vx)
-                    print("vy",vy)
+                    vx, vy = controller.compute_velocity(x, y)
+                    vx = -vx  # tool frame: +vx moves up in the image, +vy moves right
                     log["vel_x"].append(vx)
                     log["vel_y"].append(vy)
                     robot.send_twist_command(vx, vy)
-                    print("error",controller.compute_error(points[1], points[0]))
-                    print("state",state)
 
-                # IF ERROR MINOR TOT CHANGE STATE IN APPROACHING
-                if (controller.compute_error(points[1], points[0]) < 10):
-                    print("i'mcontroller",controller.compute_error(points[1], points[0]))
+                error = controller.compute_error(x, y)
+                print(f"State {state.name}, error {error:.1f} pixels")
+                if error < CENTERED_PIXELS:
                     state = StateMachine.APPROACHING
 
-        
         elif state == StateMachine.APPROACHING:
-            print("i'm in the approach",controller.compute_error(points[1], points[0]))
-           # robot.position_command([0.047,0, -0.076])
-           # robot.position_command([0.015,0, -0.01])
-            robot.position_command([0.03,0, -0.07])
-            conta += 1
-            print("conta",conta)
-            if conta ==20:
+            robot.position_command(APPROACH_MOVE)
+            attempts += 1
+            if attempts == MAX_ATTEMPTS:
                 break
-            else: state = StateMachine.CENTERING
-            
+            state = StateMachine.CENTERING
 
-    
-        
         rospy.sleep(0.05)
-        count += 1
 
-    import pickle
-    from datetime import datetime
-
-    # datetime object containing current date and time
-    now = datetime.now()
-    # dd/mm/YY H:M:S  # yy_MM_dd_H_M_S
-    dt_string = now.strftime("%Y_%m_%d_%H_%M_%S")
-    filename='dataset_'+ dt_string + '.pickle'
-    # Store data (serialize)
-    with open('/home/onocentini/Desktop/' +filename, 'wb') as handle:
-        pickle.dump(log, handle, protocol=pickle.HIGHEST_PROTOCOL)
+    save_log(log, args.output)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
-
-    # # Its important to use binary mode
-    # dbfile = open('/home/onocentini/Desktop/examplePickle', 'ab')
-
-    # # source, destination
-    # pickle.dump(log, dbfile)                     
-    # dbfile.close()
