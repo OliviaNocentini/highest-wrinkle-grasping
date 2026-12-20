@@ -1,0 +1,8 @@
+# Python packages. ROS 1 (rospy, sensor_msgs, usb_cam) and Kinova's kortex_api
+# are installed separately: see the README.
+torch>=1.13
+numpy
+scipy
+scikit-image
+opencv-python
+matplotlib
