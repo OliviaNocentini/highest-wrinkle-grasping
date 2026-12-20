@@ -1,4 +1,8 @@
-import argparse
+"""Connection to the Kinova arm.
+
+From Kinova's Kortex API examples (api_python/examples/utilities.py).
+BSD 3-Clause, Copyright (c) 2018 Kinova inc., see licenses/KINOVA-LICENSE.
+"""
 
 from kortex_api.TCPTransport import TCPTransport
 from kortex_api.UDPTransport import UDPTransport

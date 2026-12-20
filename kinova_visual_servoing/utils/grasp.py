@@ -1,3 +1,9 @@
+"""Grasp rectangles and grasp detection from the network output.
+
+From GG-CNN (https://github.com/dougsm/ggcnn, utils/dataset_processing/grasp.py).
+BSD 3-Clause, Copyright (c) 2018 Douglas Morrison, ACRV, QUT, see licenses/GGCNN-LICENSE.
+"""
+
 import numpy as np
 
 import matplotlib.pyplot as plt

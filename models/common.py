@@ -1,3 +1,6 @@
+# From GG-CNN (https://github.com/dougsm/ggcnn), unchanged.
+# BSD 3-Clause, Copyright (c) 2018 Douglas Morrison, ACRV, QUT, see licenses/GGCNN-LICENSE.
+
 import torch
 from skimage.filters import gaussian
 
